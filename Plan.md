@@ -40,7 +40,7 @@ Status legend: ✅ built and verified · 🔶 adapted for a local single-doctor 
 | Inventory: stock, inward/outward, low-stock alerts | Inventory with stock-in / stock-out / count adjustment, movement history, reorder level, expiry, dashboard low-stock list | 🔶 no purchase orders or department requests (single small clinic) |
 | Reports: billing summaries, procedure-wise, new vs returning, outstanding, collections, Excel export | P&L, balance sheet, receivables, expenses (already present) + collections by payment mode / by day, procedure-wise billing, new vs returning patients, appointment outcomes | ✅ |
 | Recall / follow-up reminders, birthday greetings | Dashboard lists: follow-ups due with no appointment booked, birthdays today, lab work due | 🔶 shown to the clinic; nothing is sent automatically |
-| WhatsApp / SMS / e-mail sending | WhatsApp appointment messages only: a booking confirmation or reminder is written from an editable template (Settings) and opened in WhatsApp for the patient's number through a click-to-chat link; the user presses Send | 🔶 click-to-send, one appointment at a time; nothing is sent automatically or on a schedule (that needs the WhatsApp Business API). SMS and e-mail: print or "Save as PDF" and share manually |
+| WhatsApp / SMS / e-mail sending | **Prescriptions:** sent automatically as a letterhead PDF through Meta's WhatsApp Cloud API, off by default, only to patients who agreed. **Appointments:** confirmation or reminder written from a template and opened in WhatsApp; the user presses Send | 🔶 delivery is not confirmed for prescriptions; appointment messages are click-to-send. SMS and e-mail: print or "Save as PDF" and share manually |
 | Online booking widget, Google/Facebook review requests | — | ⛔ online-only |
 | Multi-user roles, multi-doctor, multi-branch | Single password-protected doctor login | ⛔ out of scope for a single-doctor clinic |
 | Cloud sync, mobile apps, cloud backup | Local SQLite; automatic daily local backup; manual backup to any folder / USB drive | 🔶 |
@@ -66,10 +66,11 @@ services use plain prepared statements, printing uses the browser engine, and Go
 
 ## 3. Local-Only Operation
 
-- **No network use.** The production UI is built with a Content-Security-Policy that only allows the app's
-  own files (`default-src 'self'`). External links (a web calendar, a WhatsApp click-to-chat link) open in
-  the system browser, never inside the app window. Those two links are the only way appointment details
-  leave the computer, and only when the user clicks them.
+- **No network use by the UI.** The production UI is built with a Content-Security-Policy that only allows the
+  app's own files (`default-src 'self'`). External links (a web calendar, a WhatsApp click-to-chat link) open in
+  the system browser, never inside the app window, and only when the user clicks them.
+- **One optional exception:** sending prescriptions on WhatsApp, off by default. Only the main process talks to
+  `graph.facebook.com` (`electron/services/whatsapp-api.ts`).
 - **Data location** (same whether started from the shortcut, `npm run launch`, or an installed package):
 
   | OS | Folder |
@@ -173,6 +174,13 @@ All money is stored as **integers in paise**. Dates are ISO strings. Migrations 
 | `inventory_items`, `inventory_movements` | Stock and its audit trail |
 | `membership_plans` | Discount programmes |
 
+### Added by migration 005
+
+| Table / change | Purpose |
+|---|---|
+| `patients` + `whatsapp_opt_in, whatsapp_opt_in_at` | Consent to receive prescriptions on WhatsApp, and since when |
+| `whatsapp_messages` | Send queue and permanent record: number, values, exact PDF, status, error, Meta's message id |
+
 ---
 
 ## 6. Architecture
@@ -186,6 +194,10 @@ Renderer (React, file://)  ──invoke──▶  preload (contextBridge)  ─�
   `<namespace>:<function>` (`electron/ipc/clinic.ipc.ts`), and the renderer calls it through a small proxy
   (`src/api/clinic.api.ts`), e.g. `plansApi.save(x)` → `plans:save`.
 - File attachments: source paths only ever come from the native file picker in the main process.
+- WhatsApp prescriptions: `whatsapp.service.ts` queues a PDF made in a hidden window (`prescription-pdf.service.ts`,
+  same component as printing) and sends it after the 10-second undo time. Only failures that certainly did not
+  reach Meta are retried; an ambiguous one becomes `unknown`. Restoring a backup cancels its queue. The token is
+  kept in `whatsapp-token.bin`, encrypted, outside the database.
 - Generic UI building blocks keep the new screens small: `FormModal` (form from field definitions),
   `CrudTable` (list + add/edit/delete), `PrintPreview` (letterhead + print), `RxItemsEditor`, `SignaturePad`,
   `DentalChart`.
@@ -251,6 +263,7 @@ view (now built, Phase 16) and system tray / keyboard shortcuts (still open, see
 | 15. Safety | Transactional migrations, pre-upgrade snapshot, automatic daily backup, safe restore, attachments in manual backup, scrypt password hashing | ✅ |
 | 16. Calendar | Week and month calendar view of appointments | ✅ |
 | 16a. Invites & WhatsApp | Google Calendar invite with the patient as guest; click-to-send WhatsApp booking confirmation and reminder; message templates and default country code in Settings | ✅ builds cleanly; not yet clicked through in the running app |
+| 16b. Prescriptions on WhatsApp | Consent, PDF, queue with undo and retry, test and live mode, settings, problem notices | 🔶 tested against a fake Meta server only; not yet with a real Meta account or an approved template. Open: delivery tracking (needs a small public relay), signature image |
 | 17. Open items | Excel export for the new reports; appointment overlap warning; keyboard shortcuts; build and test the Windows installer; automated UI tests | ☐ |
 
 ### Verification done

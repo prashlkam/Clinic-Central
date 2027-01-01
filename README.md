@@ -26,6 +26,7 @@ Then double-click **Clinic Central** on the desktop. See [Getting Started](#gett
 - **Dental chart** (FDI numbering, permanent and milk teeth): condition, surfaces and notes per tooth
 - **Treatment plans** with stages, teeth and per-procedure status; printable estimate; create an invoice straight from the plan
 - **Prescriptions** from a drug library, reusable templates, repeat prescription, letterhead print; allergy warning while prescribing
+- **Prescriptions on WhatsApp** (optional, off by default): a new prescription is sent as a letterhead PDF when it is saved, with 10 seconds to cancel. See the [WhatsApp Integration Guide](docs/WhatsApp-Integration-Guide.md)
 - **Lab orders**: lab, work type, material, teeth, shade, trial / due / received dates, status, overdue flag, lab charge booked as an expense
 - **Consent forms** from editable templates, signed on screen or printed for a pen signature
 - **Files & X-rays**: attach images and documents; they are copied into the app's own data folder
@@ -60,7 +61,7 @@ Then double-click **Clinic Central** on the desktop. See [Getting Started](#gett
 - Today's appointments and upcoming appointments dashboard
 - Export an appointment as an `.ics` calendar file
 - After saving an appointment, send a **Google Calendar invite** (the patient's e-mail is added as a guest; you press Save and Send in Google Calendar)
-- Send a **WhatsApp booking confirmation or reminder**: the message is prepared for the patient's number and opened in WhatsApp, where you press Send. The appointment list has a WhatsApp button on every row for reminders. Nothing is sent automatically
+- Send a **WhatsApp booking confirmation or reminder**: the message is prepared for the patient's number and opened in WhatsApp, where you press Send. The appointment list has a WhatsApp button on every row for reminders. Appointment messages are never sent automatically
 
 ### Invoicing
 - Auto-numbered invoices by year (e.g., `INV-2025-0001`)
@@ -211,6 +212,14 @@ be running: the app loads its screens from disk and keeps its data in a local SQ
 2. Fill in the clinic details under **Settings** — they appear on every printed prescription, invoice, estimate and consent.
 3. The default treatments, drug library and consent templates are already loaded. Adjust them under **Treatments** and **Libraries**.
 
+### Prescriptions on WhatsApp
+
+Optional and off by default. New prescriptions are sent as a PDF through Meta's WhatsApp Cloud API, either to your
+own phone for testing or to patients who have agreed.
+
+**[WhatsApp Integration Guide](docs/WhatsApp-Integration-Guide.md)**: setup step by step, daily use, error messages,
+token renewal, privacy and costs.
+
 ### Installer for another computer (optional)
 
 ```bash
@@ -263,6 +272,7 @@ It is created automatically on first launch. Migrations run on startup; an exist
 | `labs`, `lab_orders` | Dental labs and lab work |
 | `consent_templates`, `patient_consents` | Consent forms |
 | `patient_files` | Attachment records |
+| `whatsapp_messages` | Prescriptions sent, or waiting to be sent, on WhatsApp |
 | `inventory_items`, `inventory_movements` | Stock |
 | `membership_plans` | Discount programmes |
 | `schema_migrations` | Applied migration tracking |
