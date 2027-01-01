@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.rxTemplateService = exports.prescriptionService = exports.medicineService = void 0;
 const connection_1 = require("../database/connection");
 const helpers_1 = require("../database/helpers");
+const whatsapp_queue_1 = require("./whatsapp-queue");
 const MEDICINE_FIELDS = ['name', 'form', 'strength', 'frequency', 'duration', 'instructions', 'is_active'];
 function cleanItems(items = []) {
     return items.filter(i => i && i.medicine_name?.trim()).map(i => ({
@@ -33,6 +34,13 @@ exports.prescriptionService = {
         const itemStmt = db.prepare('SELECT * FROM prescription_items WHERE prescription_id = ? ORDER BY sort_order, id');
         return rows.map(r => ({ ...r, items: itemStmt.all(r.id) }));
     },
+    getById(id) {
+        const db = (0, connection_1.getDatabase)();
+        const row = db.prepare('SELECT * FROM prescriptions WHERE id = ?').get(id);
+        if (!row)
+            return null;
+        return { ...row, items: db.prepare('SELECT * FROM prescription_items WHERE prescription_id = ? ORDER BY sort_order, id').all(id) };
+    },
     save(data) {
         const db = (0, connection_1.getDatabase)();
         const items = cleanItems(data.items);
@@ -46,10 +54,13 @@ exports.prescriptionService = {
         VALUES (?, ?, ?, ?, ?, ?, ?)
       `);
             items.forEach((i, idx) => insert.run(id, i.medicine_name, i.strength, i.frequency, i.duration, i.instructions, idx));
-            return { id };
+            // A WhatsApp message still waiting to go out holds the old version: never send that one.
+            const cancelledMessages = data.id ? (0, whatsapp_queue_1.cancelQueuedForPrescription)(id, 'The prescription was edited before it was sent') : 0;
+            return { id, cancelledMessages };
         })();
     },
     delete(id) {
+        (0, whatsapp_queue_1.cancelQueuedForPrescription)(id, 'The prescription was deleted before it was sent');
         return (0, connection_1.getDatabase)().prepare('DELETE FROM prescriptions WHERE id = ?').run(id);
     },
 };

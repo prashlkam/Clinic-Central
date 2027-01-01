@@ -31,6 +31,8 @@ interface Props {
   meta?: [string, React.ReactNode][];
   footer?: React.ReactNode;
   showDoctorSignature?: boolean;
+  /** called once the letterhead has been loaded and drawn */
+  onReady?: () => void;
   children: React.ReactNode;
 }
 
@@ -38,7 +40,7 @@ interface Props {
  * Full-window print preview with the clinic letterhead. Printing goes through the operating
  * system's print dialog (which can also "Print to PDF"), so everything stays on this computer.
  */
-const PrintPreview: React.FC<Props> = ({ open, title, onClose, meta, footer, showDoctorSignature = true, children }) => {
+const PrintPreview: React.FC<Props> = ({ open, title, onClose, meta, footer, showDoctorSignature = true, onReady, children }) => {
   const info = useClinicInfo(open);
 
   useEffect(() => {
@@ -51,6 +53,8 @@ const PrintPreview: React.FC<Props> = ({ open, title, onClose, meta, footer, sho
       window.removeEventListener('keydown', onKey);
     };
   }, [open]);
+
+  useEffect(() => { if (open && info) onReady?.(); }, [open, info, onReady]);
 
   if (!open) return null;
   const s = info?.settings || {};

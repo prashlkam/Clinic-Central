@@ -18,6 +18,7 @@ import { registerSettingsHandlers } from './ipc/settings.ipc';
 import { registerExcelHandlers } from './ipc/excel.ipc';
 import { registerDoctorHandlers } from './ipc/doctor.ipc';
 import { registerClinicHandlers } from './ipc/clinic.ipc';
+import { startWhatsAppQueue, stopWhatsAppQueue } from './services/whatsapp.service';
 
 let mainWindow: BrowserWindow | null = null;
 const isDev = process.env.NODE_ENV === 'development';
@@ -116,6 +117,7 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.handle('app:version', () => app.getVersion());
 
     createWindow();
+    startWhatsAppQueue();
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
@@ -123,6 +125,7 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.on('window-all-closed', () => {
+    stopWhatsAppQueue();
     closeDatabase();
     if (process.platform !== 'darwin') app.quit();
   });

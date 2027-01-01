@@ -6,6 +6,8 @@ import { runMigrations } from '../database/migrate';
 import { seedDefaults } from '../database/seed';
 import { getSetting, setSetting } from '../database/helpers';
 import { getFilesRoot } from './file.service';
+import { cancelAllQueued, isSending, markInterruptedAsUnknown } from './whatsapp-queue';
+import { clearToken } from './whatsapp-token';
 
 const AUTO_BACKUP_KEEP = 14;
 const AUTO_BACKUP_INTERVAL_MS = 20 * 60 * 60 * 1000; // at most one automatic backup per day
@@ -25,6 +27,11 @@ function removeDbFiles(dbPath: string) {
 function writeDbCopy(destination: string) {
   // VACUUM INTO produces a consistent single-file snapshot even while the database is in WAL mode.
   getDatabase().exec(`VACUUM INTO '${destination.replace(/'/g, "''")}'`);
+}
+
+/** The sender writes its result to the open database, which must not be swapped underneath it. */
+function requireNoSending() {
+  if (isSending()) throw new Error('A prescription is being sent on WhatsApp right now. Please try again in a minute.');
 }
 
 export const backupService = {
@@ -77,6 +84,7 @@ export const backupService = {
 
   restoreBackup(backupFilePath: string): boolean {
     const dbPath = getDbPath();
+    requireNoSending();
 
     // Validate backup file has expected tables before touching the live database
     const backupDb = require('better-sqlite3')(backupFilePath, { readonly: true });
@@ -107,6 +115,9 @@ export const backupService = {
     }
 
     runMigrations(); // upgrades older backups to the current schema
+    // Messages that were waiting when the backup was made are old news: never send them now.
+    cancelAllQueued('Cancelled because a backup was restored');
+    markInterruptedAsUnknown();
     seedDefaults();
     return true;
   },
@@ -134,8 +145,10 @@ export const backupService = {
 
   factoryReset(): boolean {
     const dbPath = getDbPath();
+    requireNoSending();
     closeDatabase();
     removeDbFiles(dbPath);
+    clearToken();
 
     // Patient attachments are part of "all data"
     fs.rmSync(getFilesRoot(), { recursive: true, force: true });

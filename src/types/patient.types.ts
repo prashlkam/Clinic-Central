@@ -21,6 +21,8 @@ export interface Patient {
   referred_by?: string | null;
   membership_plan_id?: number | null;
   membership_expiry?: string | null;
+  whatsapp_opt_in?: number | boolean | null;
+  whatsapp_opt_in_at?: string | null;
   is_active: number;
   created_at: string;
   updated_at: string;

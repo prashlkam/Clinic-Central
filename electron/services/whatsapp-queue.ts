@@ -1,0 +1,31 @@
+import { getDatabase } from '../database/connection';
+
+/** Small queue helpers, kept apart from the sender so other services can use them freely. */
+
+/** Cancels messages for a prescription that have not started sending yet. Returns how many. */
+export function cancelQueuedForPrescription(prescriptionId: number, reason: string): number {
+  return getDatabase().prepare(
+    "UPDATE whatsapp_messages SET status = 'cancelled', error = ?, updated_at = datetime('now') WHERE prescription_id = ? AND status = 'queued'"
+  ).run(reason, prescriptionId).changes;
+}
+
+/** Cancels everything that is still waiting to go out. */
+export function cancelAllQueued(reason: string): number {
+  return getDatabase().prepare(
+    "UPDATE whatsapp_messages SET status = 'cancelled', error = ?, updated_at = datetime('now') WHERE status = 'queued'"
+  ).run(reason).changes;
+}
+
+/**
+ * A message that was being sent when the app closed may or may not have gone out.
+ * It is never repeated automatically, because that could send it twice.
+ */
+export function markInterruptedAsUnknown(): number {
+  return getDatabase().prepare(
+    "UPDATE whatsapp_messages SET status = 'unknown', error = ?, updated_at = datetime('now') WHERE status = 'sending'"
+  ).run('The app was closed while this was being sent. Check with the patient before sending again.').changes;
+}
+
+export function isSending(): boolean {
+  return !!getDatabase().prepare("SELECT 1 FROM whatsapp_messages WHERE status = 'sending' LIMIT 1").get();
+}

@@ -21,6 +21,7 @@ const settings_ipc_1 = require("./ipc/settings.ipc");
 const excel_ipc_1 = require("./ipc/excel.ipc");
 const doctor_ipc_1 = require("./ipc/doctor.ipc");
 const clinic_ipc_1 = require("./ipc/clinic.ipc");
+const whatsapp_service_1 = require("./services/whatsapp.service");
 let mainWindow = null;
 const isDev = process.env.NODE_ENV === 'development';
 function createWindow() {
@@ -112,12 +113,14 @@ else {
         (0, clinic_ipc_1.registerClinicHandlers)();
         electron_1.ipcMain.handle('app:version', () => electron_1.app.getVersion());
         createWindow();
+        (0, whatsapp_service_1.startWhatsAppQueue)();
         electron_1.app.on('activate', () => {
             if (electron_1.BrowserWindow.getAllWindows().length === 0)
                 createWindow();
         });
     });
     electron_1.app.on('window-all-closed', () => {
+        (0, whatsapp_service_1.stopWhatsAppQueue)();
         (0, connection_1.closeDatabase)();
         if (process.platform !== 'darwin')
             electron_1.app.quit();

@@ -14,6 +14,7 @@ export const plansApi = make('plans');
 export const medicinesApi = make('medicines');
 export const prescriptionsApi = make('prescriptions');
 export const rxTemplatesApi = make('rxTemplates');
+export const whatsappApi = make('whatsapp');
 export const labApi = make('lab');
 export const consentsApi = make('consents');
 export const inventoryApi = make('inventory');

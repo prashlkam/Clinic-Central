@@ -6,7 +6,21 @@ const helpers_1 = require("../database/helpers");
 const PATIENT_FIELDS = ['first_name', 'last_name', 'date_of_birth', 'gender', 'phone_primary',
     'phone_secondary', 'email', 'address_line1', 'address_line2', 'city', 'state', 'pincode',
     'medical_history', 'notes', 'blood_group', 'allergies', 'medical_conditions', 'current_medications',
-    'referred_by', 'membership_plan_id', 'membership_expiry'];
+    'referred_by', 'membership_plan_id', 'membership_expiry',
+    'whatsapp_opt_in', 'whatsapp_opt_in_at'];
+/** The consent date is set here, when consent is first given, and cleared when it is withdrawn. */
+function withConsentDate(data, id) {
+    const { whatsapp_opt_in_at: _ignored, ...rest } = data;
+    if (rest.whatsapp_opt_in === undefined)
+        return rest;
+    if (!rest.whatsapp_opt_in)
+        return { ...rest, whatsapp_opt_in: 0, whatsapp_opt_in_at: null };
+    const current = id
+        ? (0, connection_1.getDatabase)().prepare('SELECT whatsapp_opt_in, whatsapp_opt_in_at FROM patients WHERE id = ?').get(id)
+        : null;
+    const since = current?.whatsapp_opt_in ? current.whatsapp_opt_in_at : null;
+    return { ...rest, whatsapp_opt_in: 1, whatsapp_opt_in_at: since || new Date().toISOString() };
+}
 exports.patientService = {
     list(filters = {}) {
         const db = (0, connection_1.getDatabase)();
@@ -125,10 +139,10 @@ exports.patientService = {
     create(data) {
         if (!data.first_name?.trim() || !data.phone_primary?.trim())
             throw new Error('Name and phone are required');
-        return { id: (0, helpers_1.insertRow)('patients', { ...data, last_name: data.last_name ?? '' }, PATIENT_FIELDS) };
+        return { id: (0, helpers_1.insertRow)('patients', { ...withConsentDate(data), last_name: data.last_name ?? '' }, PATIENT_FIELDS) };
     },
     update(id, data) {
-        return { changes: (0, helpers_1.updateRow)('patients', id, data, PATIENT_FIELDS) };
+        return { changes: (0, helpers_1.updateRow)('patients', id, withConsentDate(data, id), PATIENT_FIELDS) };
     },
     softDelete(id) {
         const db = (0, connection_1.getDatabase)();

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Form, Input, Select, DatePicker, Row, Col } from 'antd';
+import { Modal, Form, Input, Select, DatePicker, Row, Col, Checkbox } from 'antd';
 import { Patient } from '../../types/patient.types';
 import dayjs from 'dayjs';
 import { membershipsApi } from '../../api/clinic.api';
@@ -28,6 +28,7 @@ const PatientFormModal: React.FC<Props> = ({ open, patient, onClose, onSave, loa
           ...patient,
           date_of_birth: patient.date_of_birth ? dayjs(patient.date_of_birth) : null,
           membership_expiry: patient.membership_expiry ? dayjs(patient.membership_expiry) : null,
+          whatsapp_opt_in: !!patient.whatsapp_opt_in,
           medical_conditions: patient.medical_conditions ? patient.medical_conditions.split(', ').filter(Boolean) : [],
         });
       } else {
@@ -41,6 +42,7 @@ const PatientFormModal: React.FC<Props> = ({ open, patient, onClose, onSave, loa
       onSave({
         ...values,
         date_of_birth: values.date_of_birth ? values.date_of_birth.format('YYYY-MM-DD') : null,
+        whatsapp_opt_in: !!values.whatsapp_opt_in,
         medical_conditions: (values.medical_conditions || []).join(', ') || null,
         membership_plan_id: values.membership_plan_id ?? null,
         membership_expiry: values.membership_plan_id && values.membership_expiry ? values.membership_expiry.format('YYYY-MM-DD') : null,
@@ -84,6 +86,10 @@ const PatientFormModal: React.FC<Props> = ({ open, patient, onClose, onSave, loa
             </Form.Item>
           </Col>
         </Row>
+        <Form.Item name="whatsapp_opt_in" valuePropName="checked"
+          extra="Tick only after the patient has agreed to receive messages from the clinic on WhatsApp, which is run by Meta.">
+          <Checkbox>Patient agrees to receive prescriptions on WhatsApp</Checkbox>
+        </Form.Item>
         <Row gutter={16}>
           <Col span={12}>
             <Form.Item name="email" label="Email">

@@ -4,7 +4,8 @@ import { insertRow, updateRow } from '../database/helpers';
 const PATIENT_FIELDS = ['first_name', 'last_name', 'date_of_birth', 'gender', 'phone_primary',
   'phone_secondary', 'email', 'address_line1', 'address_line2', 'city', 'state', 'pincode',
   'medical_history', 'notes', 'blood_group', 'allergies', 'medical_conditions', 'current_medications',
-  'referred_by', 'membership_plan_id', 'membership_expiry'];
+  'referred_by', 'membership_plan_id', 'membership_expiry',
+  'whatsapp_opt_in', 'whatsapp_opt_in_at'];
 
 export interface Patient {
   id: number;
@@ -29,6 +30,8 @@ export interface Patient {
   referred_by?: string | null;
   membership_plan_id?: number | null;
   membership_expiry?: string | null;
+  whatsapp_opt_in?: number | boolean | null;
+  whatsapp_opt_in_at?: string | null;
   is_active: number;
   created_at: string;
   updated_at: string;
@@ -48,6 +51,18 @@ export interface PatientSummary extends Patient {
   total_paid_paise?: number;
   outstanding_paise?: number;
   advance_balance_paise?: number;
+}
+
+/** The consent date is set here, when consent is first given, and cleared when it is withdrawn. */
+function withConsentDate(data: Partial<Patient>, id?: number): Partial<Patient> {
+  const { whatsapp_opt_in_at: _ignored, ...rest } = data;
+  if (rest.whatsapp_opt_in === undefined) return rest;
+  if (!rest.whatsapp_opt_in) return { ...rest, whatsapp_opt_in: 0, whatsapp_opt_in_at: null };
+  const current = id
+    ? getDatabase().prepare('SELECT whatsapp_opt_in, whatsapp_opt_in_at FROM patients WHERE id = ?').get(id) as any
+    : null;
+  const since = current?.whatsapp_opt_in ? current.whatsapp_opt_in_at : null;
+  return { ...rest, whatsapp_opt_in: 1, whatsapp_opt_in_at: since || new Date().toISOString() };
 }
 
 export const patientService = {
@@ -179,11 +194,11 @@ export const patientService = {
 
   create(data: Partial<Patient>) {
     if (!data.first_name?.trim() || !data.phone_primary?.trim()) throw new Error('Name and phone are required');
-    return { id: insertRow('patients', { ...data, last_name: data.last_name ?? '' }, PATIENT_FIELDS) };
+    return { id: insertRow('patients', { ...withConsentDate(data), last_name: data.last_name ?? '' }, PATIENT_FIELDS) };
   },
 
   update(id: number, data: Partial<Patient>) {
-    return { changes: updateRow('patients', id, data, PATIENT_FIELDS) };
+    return { changes: updateRow('patients', id, withConsentDate(data, id), PATIENT_FIELDS) };
   },
 
   softDelete(id: number) {

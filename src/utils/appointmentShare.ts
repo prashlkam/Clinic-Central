@@ -1,5 +1,7 @@
 import dayjs from 'dayjs';
 
+export { toWhatsAppNumber } from '../../electron/utils/phone';
+
 /** Settings keys used for WhatsApp messages (stored in the generic settings table). */
 export const WHATSAPP_SETTING_DEFAULTS = {
   whatsapp_country_code: '91',
@@ -19,26 +21,6 @@ export interface ShareableAppointment {
   appointment_date: string;
   duration_minutes: number;
   notes?: string | null;
-}
-
-/**
- * Turns a phone number as typed in the patient record into the digits-only international
- * form WhatsApp needs. Numbers without a country code get the clinic's default one.
- * Returns null when the number cannot be used.
- */
-export function toWhatsAppNumber(phone?: string | null, defaultCountryCode = '91'): string | null {
-  if (!phone) return null;
-  const trimmed = phone.trim();
-  let digits = trimmed.replace(/\D/g, '');
-  if (trimmed.startsWith('+')) {
-    // already international
-  } else if (digits.startsWith('00')) {
-    digits = digits.slice(2);
-  } else {
-    digits = digits.replace(/^0+/, '');
-    if (digits.length <= 10) digits = defaultCountryCode.replace(/\D/g, '') + digits;
-  }
-  return digits.length >= 8 && digits.length <= 15 ? digits : null;
 }
 
 /** Fills {patient}, {clinic}, {date}, {time}, {treatment}, {doctor} and {phone} in a template. */

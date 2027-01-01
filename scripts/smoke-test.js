@@ -9,6 +9,7 @@ const assert = require('assert');
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'clinic-central-test-'));
 app.setPath('userData', tmp);
+app.commandLine.appendSwitch('password-store', 'basic'); // leave the user's key store alone
 const dist = path.join(__dirname, '..', 'electron-dist');
 const load = p => require(path.join(dist, p));
 
@@ -190,13 +191,14 @@ function run() {
   assert.strictEqual(db2.prepare('SELECT COUNT(*) c FROM patients').get().c, 0);
   assert(db2.prepare('SELECT COUNT(*) c FROM treatments').get().c > 50, 'defaults reseeded after factory reset');
   assert(!fs.existsSync(getFilesRoot()));
-  closeDatabase();
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   let code = 0;
   try {
     run();
+    await require('./smoke-test-whatsapp').runWhatsApp(load, tmp);
+    load('database/connection').closeDatabase();
     console.log('SMOKE TEST PASSED');
   } catch (err) {
     code = 1;

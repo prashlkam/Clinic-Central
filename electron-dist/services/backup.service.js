@@ -12,6 +12,8 @@ const migrate_1 = require("../database/migrate");
 const seed_1 = require("../database/seed");
 const helpers_1 = require("../database/helpers");
 const file_service_1 = require("./file.service");
+const whatsapp_queue_1 = require("./whatsapp-queue");
+const whatsapp_token_1 = require("./whatsapp-token");
 const AUTO_BACKUP_KEEP = 14;
 const AUTO_BACKUP_INTERVAL_MS = 20 * 60 * 60 * 1000; // at most one automatic backup per day
 function timestamp() {
@@ -28,6 +30,11 @@ function removeDbFiles(dbPath) {
 function writeDbCopy(destination) {
     // VACUUM INTO produces a consistent single-file snapshot even while the database is in WAL mode.
     (0, connection_1.getDatabase)().exec(`VACUUM INTO '${destination.replace(/'/g, "''")}'`);
+}
+/** The sender writes its result to the open database, which must not be swapped underneath it. */
+function requireNoSending() {
+    if ((0, whatsapp_queue_1.isSending)())
+        throw new Error('A prescription is being sent on WhatsApp right now. Please try again in a minute.');
 }
 exports.backupService = {
     /** Folder used for automatic backups: the configured one, else <userData>/backups. */
@@ -78,6 +85,7 @@ exports.backupService = {
     },
     restoreBackup(backupFilePath) {
         const dbPath = (0, connection_1.getDbPath)();
+        requireNoSending();
         // Validate backup file has expected tables before touching the live database
         const backupDb = require('better-sqlite3')(backupFilePath, { readonly: true });
         try {
@@ -105,6 +113,9 @@ exports.backupService = {
             fs_1.default.cpSync(filesBackup, (0, file_service_1.getFilesRoot)(), { recursive: true });
         }
         (0, migrate_1.runMigrations)(); // upgrades older backups to the current schema
+        // Messages that were waiting when the backup was made are old news: never send them now.
+        (0, whatsapp_queue_1.cancelAllQueued)('Cancelled because a backup was restored');
+        (0, whatsapp_queue_1.markInterruptedAsUnknown)();
         (0, seed_1.seedDefaults)();
         return true;
     },
@@ -129,8 +140,10 @@ exports.backupService = {
     },
     factoryReset() {
         const dbPath = (0, connection_1.getDbPath)();
+        requireNoSending();
         (0, connection_1.closeDatabase)();
         removeDbFiles(dbPath);
+        (0, whatsapp_token_1.clearToken)();
         // Patient attachments are part of "all data"
         fs_1.default.rmSync((0, file_service_1.getFilesRoot)(), { recursive: true, force: true });
         // Recreate all tables and the default treatments/medicines/consent templates

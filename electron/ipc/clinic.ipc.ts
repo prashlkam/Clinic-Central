@@ -7,6 +7,7 @@ import { consentService } from '../services/consent.service';
 import { inventoryService } from '../services/inventory.service';
 import { membershipService } from '../services/membership.service';
 import { analyticsService } from '../services/analytics.service';
+import { whatsappService } from '../services/whatsapp.service';
 import { fileService, getFilesRoot } from '../services/file.service';
 
 /** Expose every function of a service as the IPC channel `<namespace>:<functionName>`. */
@@ -29,6 +30,7 @@ export function registerClinicHandlers() {
   registerService('inventory', inventoryService);
   registerService('memberships', membershipService);
   registerService('analytics', analyticsService);
+  registerService('whatsapp', whatsappService);
 
   // Files: the renderer never supplies source paths; they always come from the native picker.
   const { addFiles, ...safeFileService } = fileService;

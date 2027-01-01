@@ -10,6 +10,7 @@ const consent_service_1 = require("../services/consent.service");
 const inventory_service_1 = require("../services/inventory.service");
 const membership_service_1 = require("../services/membership.service");
 const analytics_service_1 = require("../services/analytics.service");
+const whatsapp_service_1 = require("../services/whatsapp.service");
 const file_service_1 = require("../services/file.service");
 /** Expose every function of a service as the IPC channel `<namespace>:<functionName>`. */
 function registerService(namespace, service) {
@@ -31,6 +32,7 @@ function registerClinicHandlers() {
     registerService('inventory', inventory_service_1.inventoryService);
     registerService('memberships', membership_service_1.membershipService);
     registerService('analytics', analytics_service_1.analyticsService);
+    registerService('whatsapp', whatsapp_service_1.whatsappService);
     // Files: the renderer never supplies source paths; they always come from the native picker.
     const { addFiles, ...safeFileService } = file_service_1.fileService;
     registerService('files', safeFileService);

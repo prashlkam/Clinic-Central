@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { settingsApi, backupApi } from '../../api/finance.api';
 import { treatmentsApi } from '../../api/treatments.api';
 import { appApi, errorText } from '../../api/clinic.api';
+import WhatsAppSettingsCard from '../../components/WhatsApp/WhatsAppSettingsCard';
 import { WHATSAPP_SETTING_DEFAULTS } from '../../utils/appointmentShare';
 
 const SettingsPage: React.FC = () => {
@@ -177,6 +178,7 @@ const SettingsPage: React.FC = () => {
               </Space>
             </Form>
           </Card>
+          <WhatsAppSettingsCard />
         </Col>
 
         <Col xs={24} lg={10}>
@@ -230,7 +232,7 @@ const SettingsPage: React.FC = () => {
             </Card>
 
             <Card title="Where your data lives">
-              <p style={{ fontSize: 13 }}>Everything is stored on this computer only. Nothing is sent over the internet.</p>
+              <p style={{ fontSize: 13 }}>Everything is stored on this computer. Nothing is sent over the internet unless you send it: a calendar invite, a WhatsApp message, or prescriptions sent through Meta when that is switched on.</p>
               <div style={{ fontSize: 12, color: 'var(--text-secondary)', wordBreak: 'break-all', marginBottom: 8 }}>{folders?.userData}</div>
               <Button size="small" icon={<FolderOpenOutlined />} onClick={() => appApi.openDataFolder()}>Open data folder</Button>
             </Card>

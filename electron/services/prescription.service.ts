@@ -1,5 +1,6 @@
 import { getDatabase } from '../database/connection';
 import { saveRow } from '../database/helpers';
+import { cancelQueuedForPrescription } from './whatsapp-queue';
 
 export interface RxItem {
   medicine_name: string;
@@ -44,6 +45,13 @@ export const prescriptionService = {
     return rows.map(r => ({ ...r, items: itemStmt.all(r.id) }));
   },
 
+  getById(id: number) {
+    const db = getDatabase();
+    const row = db.prepare('SELECT * FROM prescriptions WHERE id = ?').get(id) as any;
+    if (!row) return null;
+    return { ...row, items: db.prepare('SELECT * FROM prescription_items WHERE prescription_id = ? ORDER BY sort_order, id').all(id) };
+  },
+
   save(data: { id?: number; patient_id: number; prescription_date: string; diagnosis?: string; advice?: string; follow_up_date?: string | null; items: RxItem[] }) {
     const db = getDatabase();
     const items = cleanItems(data.items);
@@ -57,11 +65,14 @@ export const prescriptionService = {
         VALUES (?, ?, ?, ?, ?, ?, ?)
       `);
       items.forEach((i, idx) => insert.run(id, i.medicine_name, i.strength, i.frequency, i.duration, i.instructions, idx));
-      return { id };
+      // A WhatsApp message still waiting to go out holds the old version: never send that one.
+      const cancelledMessages = data.id ? cancelQueuedForPrescription(id, 'The prescription was edited before it was sent') : 0;
+      return { id, cancelledMessages };
     })();
   },
 
   delete(id: number) {
+    cancelQueuedForPrescription(id, 'The prescription was deleted before it was sent');
     return getDatabase().prepare('DELETE FROM prescriptions WHERE id = ?').run(id);
   },
 };

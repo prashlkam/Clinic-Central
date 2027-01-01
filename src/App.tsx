@@ -21,7 +21,11 @@ import AuthGate from './components/Auth/AuthGate';
 import QueuePage from './pages/Queue/QueuePage';
 import LabOrdersPage from './pages/Lab/LabOrdersPage';
 import InventoryPage from './pages/Inventory/InventoryPage';
+import PrescriptionPdfPage from './pages/Print/PrescriptionPdfPage';
 import LibrariesPage from './pages/Libraries/LibrariesPage';
+
+/** Set when this is the hidden window that turns a prescription into a PDF, not the app itself. */
+const pdfPrescriptionId = Number(/^#\/prescription-pdf\/(\d+)$/.exec(window.location.hash)?.[1]) || null;
 
 const App: React.FC = () => {
   const { isDarkMode } = useThemeStore();
@@ -29,6 +33,8 @@ const App: React.FC = () => {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', isDarkMode ? 'dark' : 'light');
   }, [isDarkMode]);
+
+  if (pdfPrescriptionId) return <PrescriptionPdfPage id={pdfPrescriptionId} />;
 
   return (
     <ConfigProvider theme={isDarkMode ? darkTheme : lightTheme}>
